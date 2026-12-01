@@ -630,6 +630,7 @@ function renderPreview() {
   const baseDetail = 0.30 + 0.70 * Math.min(1, tex.grain / 0.55);
   const texDetail = baseDetail + (1 - baseDetail) * darkKeep * 0.75;
   const damp = texDetail < 0.999;
+  const Kef = K * (1 + 0.75 * darkKeep);  // 어두운 색은 대비를 키워 결이 보이게
 
   for (let i = 0; i < n; i++) {
     const a = alpha[i];
@@ -641,9 +642,18 @@ function renderPreview() {
       base = lp[i] + d0 * (texDetail + (1 - texDetail) * strong);
     }
     let r = base + grain[i] * grainAmt * (1 + 0.5 * darkKeep);
+    // 어두운 색에서만: 오목한 부분(바느질 구멍·이음선)이 빛을 머금어 윤곽이 드러나게
+    if (darkKeep > 0.05) {
+      const dk = -det[i];
+      if (dk > 0.10) {
+        let t2 = (dk - 0.10) / 0.24;
+        if (t2 > 1) t2 = 1;
+        r += t2 * t2 * (3 - 2 * t2) * 0.28 * darkKeep;
+      }
+    }
     const d = r - 1;
     if (d > 0) r = 1 + d / (1 + 0.75 * d);
-    let s = 1 + (r - 1) * K;
+    let s = 1 + (r - 1) * Kef;
     if (s < 0.15) s = 0.15; else if (s > 1.9) s = 1.9;
 
     let hi = (r - 1.28) / 0.45;
