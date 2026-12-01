@@ -536,6 +536,17 @@ async function prepareBaseNow(key) {
   const rmean = c2 ? m2 / c2 : 1;
   for (let i = 0; i < n; i++) reln[i] /= rmean;
 
+  // 조명 편차 완화: 큰 반경의 저주파를 절반만 나눠 베이스별 밝기 기울기(덮개형 오른쪽 덮개의
+  // 과조명 등)를 줄인다. 표지 곡면의 음영은 남는다.
+  const lpBig = boxBlur(reln, w, h, Math.max(8, Math.round(h / 8)));
+  let m3 = 0, c3 = 0;
+  for (let i = 0; i < n; i++) {
+    reln[i] = reln[i] / Math.pow(Math.max(1e-3, lpBig[i]), 0.40);
+    if (alpha[i] > 200) { m3 += reln[i]; c3++; }
+  }
+  const rmean2 = c3 ? m3 / c3 : 1;
+  for (let i = 0; i < n; i++) reln[i] /= rmean2;
+
   // 베이스 자체의 미세 결 세기 → 부족한 만큼만 합성 결을 더한다
   let hfS = 0, hfC = 0;
   for (let y = 2; y < h - 2; y += 3) {
