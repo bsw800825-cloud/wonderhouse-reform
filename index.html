@@ -557,8 +557,38 @@ async function prepareBaseNow(key) {
   for (let i = 0; i < n; i++) grain[i] = g1[i] * 0.62 + g2[i] * 0.38;
   standardize(grain);
 
-  baseCache[key] = { w, h, reln, alpha, L, grain, need, canvas: cv, imageData: ctx.getImageData(0, 0, w, h) };
+  // 저주파(대형 음영)와 고주파(결) 분리: 민무늬 가죽을 고르면 엠보 결만 잦아들게
+  const lp = boxBlur(reln, w, h, 4);
+  const det = new Float32Array(n);
+  for (let i = 0; i < n; i++) det[i] = reln[i] - lp[i];
+
+  baseCache[key] = { w, h, reln, alpha, L, grain, lp, det, need, canvas: cv, imageData: ctx.getImageData(0, 0, w, h) };
   return baseCache[key];
+}
+
+/* 분리형 박스 블러(반지름 r) */
+function boxBlur(src, w, h, r) {
+  const k = 2 * r + 1;
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    let acc = 0;
+    const row = y * w;
+    for (let x = -r; x <= r; x++) acc += src[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = acc / k;
+      acc += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let acc = 0;
+    for (let y = -r; y <= r; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = acc / k;
+      acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return out;
 }
 
 /* ────────────────────────────────────────────────────────────────
@@ -592,12 +622,21 @@ function renderPreview() {
 
   const out = pctx.createImageData(w, h);
   const o = out.data;
-  const reln = b.reln, alpha = b.alpha, grain = b.grain;
+  const reln = b.reln, alpha = b.alpha, grain = b.grain, lp = b.lp, det = b.det;
+  // 민무늬·유광일수록 베이스에 찍힌 엠보 결을 잦아들게(강한 윤곽·바느질은 유지)
+  const texDetail = 0.30 + 0.70 * Math.min(1, tex.grain / 0.55);
+  const damp = texDetail < 0.999;
 
   for (let i = 0; i < n; i++) {
     const a = alpha[i];
     if (a === 0) continue;
-    let r = reln[i] + grain[i] * grainAmt;
+    let base = reln[i];
+    if (damp) {
+      const d0 = det[i];
+      const strong = Math.min(1, Math.abs(d0) / 0.8);
+      base = lp[i] + d0 * (texDetail + (1 - texDetail) * strong);
+    }
+    let r = base + grain[i] * grainAmt;
     const d = r - 1;
     if (d > 0) r = 1 + d / (1 + 0.75 * d);
     let s = 1 + (r - 1) * K;
