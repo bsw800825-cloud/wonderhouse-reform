@@ -624,7 +624,10 @@ function renderPreview() {
   const o = out.data;
   const reln = b.reln, alpha = b.alpha, grain = b.grain, lp = b.lp, det = b.det;
   // 민무늬·유광일수록 베이스에 찍힌 엠보 결을 잦아들게(강한 윤곽·바느질은 유지)
-  const texDetail = 0.30 + 0.70 * Math.min(1, tex.grain / 0.55);
+  // 단, 어두운 색은 결이 곧 형태이므로 되도록 살려 둔다
+  const darkKeep = 1 - Math.min(1, Lt / 0.28);
+  const baseDetail = 0.30 + 0.70 * Math.min(1, tex.grain / 0.55);
+  const texDetail = baseDetail + (1 - baseDetail) * darkKeep * 0.75;
   const damp = texDetail < 0.999;
 
   for (let i = 0; i < n; i++) {
@@ -636,7 +639,7 @@ function renderPreview() {
       const strong = Math.min(1, Math.abs(d0) / 0.8);
       base = lp[i] + d0 * (texDetail + (1 - texDetail) * strong);
     }
-    let r = base + grain[i] * grainAmt;
+    let r = base + grain[i] * grainAmt * (1 + 0.5 * darkKeep);
     const d = r - 1;
     if (d > 0) r = 1 + d / (1 + 0.75 * d);
     let s = 1 + (r - 1) * K;
