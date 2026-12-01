@@ -59,6 +59,13 @@
     align-items: center;
     border: 1px solid var(--line);
   }
+  #preview {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    filter: drop-shadow(2px 7px 7px rgba(74, 52, 34, 0.30));
+  }
   .book-meta {
     margin-top: 10px;
     font-size: 0.8rem;
@@ -241,51 +248,7 @@
   <div class="grid">
     <div class="card preview-card">
       <div class="preview-box">
-        <svg id="bibleSvg" viewBox="0 0 240 300" width="210" height="262" aria-label="성경책 가죽 미리보기">
-          <defs>
-            <filter id="shadow" x="-15%" y="-10%" width="140%" height="130%">
-              <feDropShadow dx="4" dy="8" stdDeviation="6" flood-color="#241f1c" flood-opacity="0.22" />
-            </filter>
-            <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
-              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.0" />
-              <stop offset="100%" stop-color="#000000" stop-opacity="0.16" />
-            </linearGradient>
-          </defs>
-
-          <rect x="44" y="22" width="166" height="248" rx="6" fill="#f3ebd9" stroke="#d4c7b0" stroke-width="1.2" filter="url(#shadow)" />
-
-          <g id="penLoop" visibility="hidden">
-            <rect id="penLoopLeather" x="200" y="64" width="14" height="32" rx="4" fill="#b07442" />
-            <rect x="204" y="48" width="5" height="64" rx="2.5" fill="#c9a86a" stroke="#7a5e2b" stroke-width="0.8" />
-          </g>
-
-          <rect id="coverMain" x="34" y="18" width="170" height="248" rx="8" fill="#8e5128" />
-          <path id="coverSpine" d="M34 26 Q34 18 42 18 L72 18 L72 266 L42 266 Q34 266 34 258 Z" fill="#b07442" />
-          <g id="coverHinge">
-            <rect x="71" y="18" width="1.3" height="248" fill="#000000" fill-opacity="0.18" />
-            <rect x="72.3" y="18" width="1.2" height="248" fill="#ffffff" fill-opacity="0.18" />
-          </g>
-
-          <rect x="41" y="24" width="157" height="236" rx="5" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="4 3" />
-
-          <g id="flapCover" visibility="hidden">
-            <rect id="flapLeather" x="148" y="20" width="60" height="244" rx="10" fill="#b07442" stroke="#000000" stroke-opacity="0.2" />
-          </g>
-
-          <g id="diaryStrap" visibility="hidden">
-            <rect id="strapLeather" x="164" y="122" width="48" height="36" rx="8" fill="#b07442" stroke="#000000" stroke-opacity="0.2" />
-          </g>
-
-          <g id="foilGroup" fill="rgba(0,0,0,0.45)">
-            <text id="customNameSvg" x="123.5" y="226" text-anchor="middle" font-size="10.5" font-weight="600" letter-spacing="1.2" font-family="Georgia, serif"></text>
-          </g>
-
-          <path d="M115 266 L115 292 L120 286 L125 292 L125 266 Z" fill="#8b2635" />
-          <path d="M132 266 L132 289 L137 283 L142 289 L142 266 Z" fill="#c9a86a" />
-
-          <rect x="34" y="18" width="170" height="248" rx="8" fill="url(#sheen)" pointer-events="none" />
-        </svg>
+        <canvas id="preview" width="371" height="520" aria-label="성경책 가죽 미리보기"></canvas>
         <div class="book-meta" id="previewDesc">중 (16.1~20cm) · 베지터블가죽 · 기본 오픈형</div>
         <div class="leather-tag" id="leatherDesc">선택 가죽: 카멜브라운</div>
       </div>
@@ -428,6 +391,323 @@ const state = {
   addons: { pen: false }
 };
 
+/* ────────────────────────────────────────────────────────────────
+   가죽 질감(tex) : 이름에 따라 결의 세기와 광택을 정한다.
+   grain 0 = 민무늬, 1 = 오플/슈렁큰 수준의 엠보 주름
+   ──────────────────────────────────────────────────────────────── */
+function leatherTex(name) {
+  if (/오플|슈렁큰|자연주름|악어|퀼팅|링클/.test(name)) return { grain: 1.00, gloss: 0.18 };
+  if (/스웨이드/.test(name)) return { grain: 0.60, gloss: 0.00 };
+  if (/푸에블로/.test(name)) return { grain: 0.52, gloss: 0.12 };
+  if (/엡송/.test(name))   return { grain: 0.45, gloss: 0.14 };
+  if (/사피아노/.test(name)) return { grain: 0.38, gloss: 0.30 };
+  if (/고트/.test(name))   return { grain: 0.30, gloss: 0.20 };
+  if (/유광/.test(name))   return { grain: 0.06, gloss: 0.60 };
+  if (/민무늬/.test(name)) return { grain: 0.04, gloss: 0.22 };
+  if (/양가죽/.test(name)) return { grain: 0.16, gloss: 0.12 };
+  if (/풀업/.test(name))   return { grain: 0.30, gloss: 0.22 };
+  return { grain: 0.34, gloss: 0.16 };
+}
+
+/* ────────────────────────────────────────────────────────────────
+   실사 베이스 + 가죽 마스크 로딩 & 캐시
+   ──────────────────────────────────────────────────────────────── */
+const BASE_FOR_FORM = { open: "open", diary_mag: "diary", flap_mag: "flap" };
+const BASES = {
+  open:  { img: "assets/open.jpg",  mask: "assets/open_mask.png" },
+  diary: { img: "assets/diary.jpg", mask: "assets/diary_mask.png" },
+  flap:  { img: "assets/flap.jpg",  mask: "assets/flap_mask.png" }
+};
+// 각인 위치(베이스별, 캔버스 대비 비율): 덮개형은 덮개 왼쪽 메인 표지 중앙
+const ENGRAVE_POS = {
+  open:  { x: 0.575, y: 0.770, maxW: 0.62 },
+  diary: { x: 0.505, y: 0.780, maxW: 0.62 },
+  flap:  { x: 0.365, y: 0.735, maxW: 0.44 }
+};
+// 펜꽂이 위치(베이스별): 오른쪽 가장자리에 세로로 달린 고리
+const PEN_POS = {
+  open:  { x: 0.945, y: 0.215, h: 0.115 },
+  diary: { x: 0.930, y: 0.560, h: 0.115 },
+  flap:  { x: 0.930, y: 0.255, h: 0.115 }
+};
+
+const K = 0.80;          // 명도 대비 계수
+const TARGET_HF = 0.065; // 목표 고주파 결 에너지
+const GRAIN_GAIN = 0.062;
+
+const baseCache = {};
+let renderToken = 0;
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error("load fail: " + src));
+    im.src = src;
+  });
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return c;
+}
+
+/* 유기적인 결 노이즈: 격자 난수 + smoothstep 보간 (타일 반복 없음) */
+function noiseField(w, h, cell) {
+  const gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2;
+  const g = new Float32Array(gw * gh);
+  for (let i = 0; i < g.length; i++) g[i] = Math.random();
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const fy = y / cell, iy = Math.floor(fy);
+    let ty = fy - iy; ty = ty * ty * (3 - 2 * ty);
+    const r0 = iy * gw, r1 = r0 + gw;
+    for (let x = 0; x < w; x++) {
+      const fx = x / cell, ix = Math.floor(fx);
+      let tx = fx - ix; tx = tx * tx * (3 - 2 * tx);
+      const a = g[r0 + ix], b = g[r0 + ix + 1], c = g[r1 + ix], d = g[r1 + ix + 1];
+      out[y * w + x] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    }
+  }
+  return out;
+}
+
+function standardize(arr) {
+  let m = 0;
+  for (let i = 0; i < arr.length; i++) m += arr[i];
+  m /= arr.length;
+  let v = 0;
+  for (let i = 0; i < arr.length; i++) { const d = arr[i] - m; v += d * d; }
+  const sd = Math.sqrt(v / arr.length) || 1;
+  for (let i = 0; i < arr.length; i++) arr[i] = (arr[i] - m) / sd;
+  return arr;
+}
+
+const basePromises = {};
+function prepareBase(key) {
+  if (!basePromises[key]) basePromises[key] = prepareBaseNow(key);
+  return basePromises[key];
+}
+
+async function prepareBaseNow(key) {
+  const spec = BASES[key];
+  const [im, mk] = await Promise.all([loadImage(spec.img), loadImage(spec.mask)]);
+  const w = im.naturalWidth, h = im.naturalHeight;
+
+  const cv = makeCanvas(w, h), ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(im, 0, 0);
+  const px = ctx.getImageData(0, 0, w, h).data;
+
+  const mcv = makeCanvas(w, h), mctx = mcv.getContext("2d", { willReadFrequently: true });
+  mctx.drawImage(mk, 0, 0, w, h);
+  const mpx = mctx.getImageData(0, 0, w, h).data;
+
+  const n = w * h;
+  const L = new Float32Array(n);
+  const alpha = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    L[i] = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+    const mv = mpx[i * 4], ma = mpx[i * 4 + 3];
+    alpha[i] = ma < 255 ? Math.round(mv * ma / 255) : mv;
+  }
+
+  // 가죽 영역 평균·분위수
+  let sum = 0, cnt = 0;
+  const sample = [];
+  for (let i = 0; i < n; i += 7) {
+    if (alpha[i] > 200) { sum += L[i]; cnt++; sample.push(L[i]); }
+  }
+  const lmean = cnt ? sum / cnt : 0.5;
+  sample.sort((a, b) => a - b);
+  const p = q => sample.length ? sample[Math.min(sample.length - 1, Math.floor(q * sample.length))] : lmean;
+  const p5 = p(0.05), p95 = p(0.95);
+
+  // 정규화: 베이스 톤 차이를 흡수해 어떤 색을 입혀도 결이 같은 세기로 보이게
+  const reln = new Float32Array(n);
+  const k = 0.95 / Math.max(1e-3, p95 / lmean - p5 / lmean);
+  let m2 = 0, c2 = 0;
+  for (let i = 0; i < n; i++) {
+    let v = 0.55 + (L[i] / lmean - p5 / lmean) * k;
+    v = Math.min(1.9, Math.max(0.40, v));
+    reln[i] = v;
+    if (alpha[i] > 200) { m2 += v; c2++; }
+  }
+  const rmean = c2 ? m2 / c2 : 1;
+  for (let i = 0; i < n; i++) reln[i] /= rmean;
+
+  // 베이스 자체의 미세 결 세기 → 부족한 만큼만 합성 결을 더한다
+  let hfS = 0, hfC = 0;
+  for (let y = 2; y < h - 2; y += 3) {
+    for (let x = 2; x < w - 2; x += 3) {
+      const i = y * w + x;
+      if (alpha[i] < 200) continue;
+      let nb = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) nb += L[i + dy * w + dx];
+      const d = L[i] - nb / 25;
+      hfS += d * d; hfC++;
+    }
+  }
+  const nativeHF = hfC ? Math.sqrt(hfS / hfC) : 0;
+  const need = Math.max(0, Math.min(1, (TARGET_HF - nativeHF) / TARGET_HF));
+
+  const g1 = standardize(noiseField(w, h, 9));
+  const g2 = standardize(noiseField(w, h, 4));
+  const grain = new Float32Array(n);
+  for (let i = 0; i < n; i++) grain[i] = g1[i] * 0.62 + g2[i] * 0.38;
+  standardize(grain);
+
+  baseCache[key] = { w, h, reln, alpha, L, grain, need, canvas: cv, imageData: ctx.getImageData(0, 0, w, h) };
+  return baseCache[key];
+}
+
+/* ────────────────────────────────────────────────────────────────
+   염색 렌더링
+   ──────────────────────────────────────────────────────────────── */
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+}
+
+const previewCanvas = document.getElementById("preview");
+const pctx = previewCanvas.getContext("2d");
+
+function renderPreview() {
+  const key = BASE_FOR_FORM[state.formMode];
+  const b = baseCache[key];
+  if (!b) {
+    prepareBase(key).then(renderPreview).catch(err => console.warn(err));
+    return;
+  }
+  if (previewCanvas.width !== b.w || previewCanvas.height !== b.h) {
+    previewCanvas.width = b.w;
+    previewCanvas.height = b.h;
+  }
+  const w = b.w, h = b.h, n = w * h;
+  const t = hexToRgb(state.mainColor.hex);
+  const tex = leatherTex(state.mainColor.name);
+  const Lt = 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
+  const grainAmt = tex.grain * b.need * GRAIN_GAIN;
+  const sheen = 0.16 * (1 - 0.4 * Lt) * (1 + 0.8 * tex.gloss);
+  const matte = tex.gloss === 0 ? 0.7 : 1;
+
+  const out = pctx.createImageData(w, h);
+  const o = out.data;
+  const reln = b.reln, alpha = b.alpha, grain = b.grain;
+
+  for (let i = 0; i < n; i++) {
+    const a = alpha[i];
+    if (a === 0) continue;
+    let r = reln[i] + grain[i] * grainAmt;
+    const d = r - 1;
+    if (d > 0) r = 1 + d / (1 + 0.75 * d);
+    let s = 1 + (r - 1) * K;
+    if (s < 0.15) s = 0.15; else if (s > 1.9) s = 1.9;
+
+    let hi = (r - 1.22) / 0.5;
+    hi = hi < 0 ? 0 : hi > 1 ? 1 : hi;
+    const add = Math.sqrt(hi * hi * hi) * sheen * matte;
+
+    const j = i * 4;
+    let R = t[0] * s + add, G = t[1] * s + add, B = t[2] * s + add;
+    o[j]     = R > 1 ? 255 : R * 255;
+    o[j + 1] = G > 1 ? 255 : G * 255;
+    o[j + 2] = B > 1 ? 255 : B * 255;
+    o[j + 3] = a;
+  }
+  pctx.putImageData(out, 0, 0);
+
+  if (state.addons.pen) drawPenLoop(key, t);
+  drawEngraving(key);
+}
+
+function drawPenLoop(key, t) {
+  const b = baseCache[key];
+  if (!b) return;
+  const P = PEN_POS[key];
+  const w = b.w, h = b.h;
+  const bw = Math.round(w * 0.055);
+  const x = Math.round(w * P.x) - bw / 2;
+  const y = Math.round(h * P.y);
+  const bh = Math.round(h * P.h);
+  const rgb = t.map(v => Math.round(v * 255));
+
+  pctx.save();
+  // 그림자
+  pctx.shadowColor = "rgba(40, 26, 16, 0.42)";
+  pctx.shadowBlur = 5;
+  pctx.shadowOffsetX = 2;
+  pctx.shadowOffsetY = 3;
+  // 가죽 고리
+  const g = pctx.createLinearGradient(x, 0, x + bw, 0);
+  g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},1)`);
+  g.addColorStop(0.45, `rgb(${Math.min(255, rgb[0] * 1.22) | 0},${Math.min(255, rgb[1] * 1.22) | 0},${Math.min(255, rgb[2] * 1.22) | 0})`);
+  g.addColorStop(1, `rgb(${rgb[0] * 0.72 | 0},${rgb[1] * 0.72 | 0},${rgb[2] * 0.72 | 0})`);
+  pctx.fillStyle = g;
+  pctx.beginPath();
+  if (pctx.roundRect) pctx.roundRect(x, y, bw, bh, bw * 0.45);
+  else pctx.rect(x, y, bw, bh);
+  pctx.fill();
+  pctx.restore();
+
+  // 펜 (금속 배럴)
+  const pw = Math.max(3, bw * 0.42);
+  const px = x + (bw - pw) / 2;
+  const pg = pctx.createLinearGradient(px, 0, px + pw, 0);
+  pg.addColorStop(0, "#8d6b32");
+  pg.addColorStop(0.4, "#e7d19a");
+  pg.addColorStop(0.65, "#b9954f");
+  pg.addColorStop(1, "#7c5c28");
+  pctx.fillStyle = pg;
+  pctx.fillRect(px, y - bh * 0.10, pw, bh * 1.22);
+  pctx.fillStyle = "rgba(30,20,10,0.55)";
+  pctx.fillRect(px, y - bh * 0.10, pw, 2);
+}
+
+function drawEngraving(key) {
+  const b = baseCache[key];
+  if (!b) return;
+  const count = state.foilCount + state.laserCount;
+  const text = state.engravingText;
+  if (count <= 0 || !text) return;
+
+  const E = ENGRAVE_POS[key];
+  const w = b.w, h = b.h;
+  const cx = w * E.x, cy = h * E.y;
+  const maxW = w * E.maxW;
+
+  pctx.save();
+  pctx.textAlign = "center";
+  pctx.textBaseline = "middle";
+  let size = Math.max(9, Math.round(w * 0.048));
+  const font = s => `600 ${s}px Georgia, "Times New Roman", serif`;
+  pctx.font = font(size);
+  let tw = pctx.measureText(text).width;
+  if (tw > maxW) {
+    size = Math.max(7, Math.floor(size * maxW / tw));
+    pctx.font = font(size);
+  }
+  pctx.letterSpacing = "1px";
+
+  if (state.laserCount > 0) {
+    // 레이저 각인: 가죽이 살짝 타 들어가 밝게 파인 느낌
+    pctx.fillStyle = "rgba(38, 24, 14, 0.55)";
+    pctx.fillText(text, cx + 0.6, cy + 0.7);
+    pctx.fillStyle = "rgba(255, 246, 226, 0.90)";
+    pctx.fillText(text, cx, cy);
+  } else {
+    // 불박: 눌러 찍은 어두운 자국 + 아래쪽 미세한 하이라이트
+    pctx.fillStyle = "rgba(255, 240, 214, 0.42)";
+    pctx.fillText(text, cx + 0.5, cy + 0.8);
+    pctx.fillStyle = "rgba(28, 16, 8, 0.78)";
+    pctx.fillText(text, cx, cy);
+  }
+  pctx.restore();
+}
+
+/* ────────────────────────────────────────────────────────────────
+   가격/문구 UI (기존 동작 유지)
+   ──────────────────────────────────────────────────────────────── */
 const swatchCache = {};
 
 function renderSwatches(containerId, list, selected, onPick) {
@@ -517,18 +797,7 @@ function update() {
   const list = LEATHERS[state.grade];
   renderSwatches("mainColorGroup", list, state.mainColor, c => state.mainColor = c);
 
-  const hex = state.mainColor.hex;
-  document.getElementById("coverMain").setAttribute("fill", hex);
-  document.getElementById("coverSpine").setAttribute("fill", hex);
-  document.getElementById("strapLeather").setAttribute("fill", hex);
-  document.getElementById("flapLeather").setAttribute("fill", hex);
-  document.getElementById("penLoopLeather").setAttribute("fill", hex);
-
   const engraveCount = state.foilCount + state.laserCount;
-  const engraveHex = state.laserCount > 0 ? "rgba(255,245,220,0.85)" : "rgba(0,0,0,0.45)";
-  document.getElementById("foilGroup").setAttribute("fill", engraveHex);
-  document.getElementById("customNameSvg").textContent = engraveCount > 0 ? state.engravingText : "";
-
   document.getElementById("foilCountVal").textContent = `${state.foilCount}회`;
   document.getElementById("laserCountVal").textContent = `${state.laserCount}회`;
   document.getElementById("foilPrice").textContent = `+${(state.foilCount * 10000).toLocaleString("ko-KR")}원`;
@@ -537,11 +806,6 @@ function update() {
     const cur = b.dataset.kind === "laser" ? state.laserCount : state.foilCount;
     b.disabled = Number(b.dataset.step) > 0 ? cur >= 5 : cur <= 0;
   });
-
-  const isDiary = state.formMode === "diary_mag";
-  document.getElementById("diaryStrap").setAttribute("visibility", isDiary ? "visible" : "hidden");
-  document.getElementById("flapCover").setAttribute("visibility", state.formMode === "flap_mag" ? "visible" : "hidden");
-  document.getElementById("penLoop").setAttribute("visibility", state.addons.pen ? "visible" : "hidden");
 
   const hasPremium = state.mainColor.premium;
   const base = BASE_PRICES[state.grade][state.sizeKey];
@@ -574,6 +838,8 @@ function update() {
 - 예상 합계: ${total.toLocaleString("ko-KR")}원${hasPremium ? " (프리미엄 가죽 차액 별도)" : ""}
 ※ 각인 1회당 1만 원 · 위치/방식별 각각 1회 적용
 ※ 100% 새들스티치 · 훼손 보수 포함 · 월요일 시작~토요일 완료 일정`;
+
+  renderPreview();
 }
 
 document.getElementById("copyBtn").onclick = async () => {
@@ -588,6 +854,8 @@ document.getElementById("copyBtn").onclick = async () => {
 };
 
 update();
+// 다른 제작 형태도 미리 읽어 두어 첫 전환에서 깜빡이지 않게 한다
+Object.keys(BASES).forEach(k => prepareBase(k).then(() => {}).catch(() => {}));
 </script>
 </body>
 </html>
