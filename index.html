@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>원더하우스 가죽공방 · 성경책 리폼 배색 &amp; 견적 시뮬레이터</title>
+<title>원더하우스 가죽공방 · 성경책 리폼 견적 &amp; 가죽 미리보기</title>
 <style>
   :root {
     --bg: #f6f3ee;
@@ -202,14 +202,14 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>📖 원더하우스 가죽공방 · 성경책 리폼 미리보기</h1>
+    <h1>📖 원더하우스 가죽공방 · 성경책 리폼 견적 &amp; 가죽 미리보기</h1>
     <span>보유 가죽 36종 · 100% 새들스티치 · 일산동구</span>
   </header>
 
   <div class="grid">
     <div class="card preview-card">
       <div class="preview-box">
-        <svg id="bibleSvg" viewBox="0 0 240 300" width="210" height="262" aria-label="성경책 가죽 배색 미리보기">
+        <svg id="bibleSvg" viewBox="0 0 240 300" width="210" height="262" aria-label="성경책 가죽 미리보기">
           <defs>
             <filter id="shadow" x="-15%" y="-10%" width="140%" height="130%">
               <feDropShadow dx="4" dy="8" stdDeviation="6" flood-color="#241f1c" flood-opacity="0.22" />
@@ -224,12 +224,12 @@
           <rect x="44" y="22" width="166" height="248" rx="6" fill="#f3ebd9" stroke="#d4c7b0" stroke-width="1.2" filter="url(#shadow)" />
 
           <g id="penLoop" visibility="hidden">
-            <rect id="penLoopLeather" x="200" y="64" width="14" height="32" rx="4" fill="#3a2314" />
+            <rect id="penLoopLeather" x="200" y="64" width="14" height="32" rx="4" fill="#b07442" />
             <rect x="204" y="48" width="5" height="64" rx="2.5" fill="#c9a86a" stroke="#7a5e2b" stroke-width="0.8" />
           </g>
 
           <rect id="coverMain" x="34" y="18" width="170" height="248" rx="8" fill="#8e5128" />
-          <path id="coverSpine" d="M34 26 Q34 18 42 18 L72 18 L72 266 L42 266 Q34 266 34 258 Z" fill="#4e3120" />
+          <path id="coverSpine" d="M34 26 Q34 18 42 18 L72 18 L72 266 L42 266 Q34 266 34 258 Z" fill="#b07442" />
           <g fill="#000000" fill-opacity="0.16">
             <rect x="35" y="64" width="36" height="4" rx="2" />
             <rect x="35" y="114" width="36" height="4" rx="2" />
@@ -240,13 +240,12 @@
           <rect x="41" y="24" width="157" height="236" rx="5" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="4 3" />
 
           <g id="flapCover" visibility="hidden">
-            <rect id="flapLeather" x="148" y="20" width="60" height="244" rx="10" fill="#4e3120" stroke="#000000" stroke-opacity="0.2" />
+            <rect id="flapLeather" x="148" y="20" width="60" height="244" rx="10" fill="#b07442" stroke="#000000" stroke-opacity="0.2" />
             <circle cx="174" cy="142" r="5" fill="#d4af37" fill-opacity="0.7" />
           </g>
 
           <g id="diaryStrap" visibility="hidden">
-            <rect id="strapLeather" x="164" y="122" width="48" height="36" rx="8" fill="#4e3120" stroke="#000000" stroke-opacity="0.2" />
-            <circle id="strapSnapDot" cx="184" cy="140" r="6" fill="#d4af37" stroke="#8a6d1b" stroke-width="1.2" />
+            <rect id="strapLeather" x="164" y="122" width="48" height="36" rx="8" fill="#b07442" stroke="#000000" stroke-opacity="0.2" />
           </g>
 
           <g id="foilGroup" fill="rgba(0,0,0,0.45)">
@@ -262,7 +261,7 @@
           <rect x="34" y="18" width="170" height="248" rx="8" fill="url(#sheen)" pointer-events="none" />
         </svg>
         <div class="book-meta" id="previewDesc">중 (16.1~20cm) · 베지터블가죽 · 기본 오픈형</div>
-        <div class="leather-tag" id="leatherDesc">표지: 카멜브라운 · 배색: 진밤색 민무늬</div>
+        <div class="leather-tag" id="leatherDesc">선택 가죽: 카멜브라운</div>
       </div>
 
       <div class="price-box">
@@ -290,19 +289,12 @@
         <button class="chip active" data-grade="veg" data-name="베지터블가죽">베지터블가죽 (8종 · 6~12만)</button>
       </div>
 
-      <div class="sec-title">3. 원더하우스 보유 가죽 &amp; 배색</div>
-      <div class="chips" id="toneGroup" style="margin-bottom:8px;">
-        <button class="chip" data-mode="single">단색</button>
-        <button class="chip active" data-mode="two">투톤 배색 (표지 + 책등/스트랩)</button>
-      </div>
+      <div class="sec-title">3. 원더하우스 보유 가죽</div>
       <div class="swatches" id="mainColorGroup"></div>
-      <div class="sec-title" id="spineTitle" style="margin-top:10px; font-size:0.78rem;">↳ 책등 / 스트랩 / 덮개 배색 가죽</div>
-      <div class="swatches" id="spineColorGroup"></div>
 
       <div class="sec-title">4. 제작 형태</div>
       <div class="chips" id="formGroup">
         <button class="chip active" data-mode="open" data-name="기본 오픈형" data-price="0">기본 오픈형 (+0)</button>
-        <button class="chip" data-mode="diary_snap" data-name="다이어리형(똑딱이)" data-price="10000">다이어리·똑딱이 (+1만)</button>
         <button class="chip" data-mode="diary_mag" data-name="다이어리형(자석)" data-price="15000">다이어리·자석 (+1.5만)</button>
         <button class="chip" data-mode="flap_mag" data-name="덮개형(자석)" data-price="30000">덮개형·자석 (+3만)</button>
       </div>
@@ -385,9 +377,7 @@ const state = {
   sizeName: "중 (16.1~20cm)",
   grade: "veg",
   gradeName: "베지터블가죽",
-  toneMode: "two",
   mainColor: LEATHERS.veg[4],
-  spineColor: LEATHERS.veg[1],
   formMode: "open",
   formName: "기본 오픈형",
   formPrice: 0,
@@ -428,12 +418,7 @@ bindGroup("sizeGroup", b => {
 bindGroup("gradeGroup", b => {
   state.grade = b.dataset.grade;
   state.gradeName = b.dataset.name;
-  const list = LEATHERS[state.grade];
-  state.mainColor = list[0];
-  state.spineColor = list[Math.min(1, list.length - 1)];
-});
-bindGroup("toneGroup", b => {
-  state.toneMode = b.dataset.mode;
+  state.mainColor = LEATHERS[state.grade][0];
 });
 bindGroup("formGroup", b => {
   state.formMode = b.dataset.mode;
@@ -466,33 +451,22 @@ document.getElementById("engravingInput").oninput = e => {
 function update() {
   const list = LEATHERS[state.grade];
   renderSwatches("mainColorGroup", list, state.mainColor, c => state.mainColor = c);
-  const spineWrap = document.getElementById("spineColorGroup");
-  const spineTitle = document.getElementById("spineTitle");
-  if (state.toneMode === "single") {
-    spineWrap.style.display = "none";
-    spineTitle.style.display = "none";
-  } else {
-    spineWrap.style.display = "grid";
-    spineTitle.style.display = "block";
-    renderSwatches("spineColorGroup", list, state.spineColor, c => state.spineColor = c);
-  }
 
-  const spineHex = state.toneMode === "single" ? state.mainColor.hex : state.spineColor.hex;
-  document.getElementById("coverMain").setAttribute("fill", state.mainColor.hex);
-  document.getElementById("coverSpine").setAttribute("fill", spineHex);
-  document.getElementById("strapLeather").setAttribute("fill", spineHex);
-  document.getElementById("flapLeather").setAttribute("fill", spineHex);
-  document.getElementById("penLoopLeather").setAttribute("fill", spineHex);
+  const hex = state.mainColor.hex;
+  document.getElementById("coverMain").setAttribute("fill", hex);
+  document.getElementById("coverSpine").setAttribute("fill", hex);
+  document.getElementById("strapLeather").setAttribute("fill", hex);
+  document.getElementById("flapLeather").setAttribute("fill", hex);
+  document.getElementById("penLoopLeather").setAttribute("fill", hex);
   document.getElementById("foilGroup").setAttribute("fill", state.foilHex);
   document.getElementById("customNameSvg").textContent = state.engravingText;
 
-  const isDiary = state.formMode === "diary_snap" || state.formMode === "diary_mag";
+  const isDiary = state.formMode === "diary_mag";
   document.getElementById("diaryStrap").setAttribute("visibility", isDiary ? "visible" : "hidden");
-  document.getElementById("strapSnapDot").setAttribute("visibility", state.formMode === "diary_snap" ? "visible" : "hidden");
   document.getElementById("flapCover").setAttribute("visibility", state.formMode === "flap_mag" ? "visible" : "hidden");
   document.getElementById("penLoop").setAttribute("visibility", state.addons.pen ? "visible" : "hidden");
 
-  const hasPremium = state.mainColor.premium || (state.toneMode === "two" && state.spineColor.premium);
+  const hasPremium = state.mainColor.premium;
   const base = BASE_PRICES[state.grade][state.sizeKey];
   let total = base + state.formPrice;
   if (state.addons.engraving) total += 10000;
@@ -502,11 +476,8 @@ function update() {
     ? `${total.toLocaleString("ko-KR")}원~ (프리미엄 별도 문의)`
     : `${total.toLocaleString("ko-KR")}원`;
 
-  const toneDesc = state.toneMode === "single"
-    ? `${state.mainColor.name} 단색`
-    : `표지 ${state.mainColor.name} / 배색 ${state.spineColor.name}`;
   document.getElementById("previewDesc").textContent = `${state.sizeName} · ${state.gradeName} · ${state.formName}`;
-  document.getElementById("leatherDesc").textContent = toneDesc;
+  document.getElementById("leatherDesc").textContent = `선택 가죽: ${state.mainColor.name}`;
 
   const addonList = [];
   if (state.addons.engraving) addonList.push(`각인(${state.foilName}${state.engravingText ? `: ${state.engravingText}` : ""}) +1만`);
@@ -515,7 +486,7 @@ function update() {
   document.getElementById("summaryText").textContent =
 `[원더하우스 성경책 리폼 예상 견적]
 - 크기/가죽: ${state.sizeName} / ${state.gradeName} (${base.toLocaleString("ko-KR")}원)
-- 가죽/배색: ${toneDesc}${hasPremium ? " ※ 프리미엄 가죽 별도 문의" : ""}
+- 가죽: ${state.gradeName} · ${state.mainColor.name}${hasPremium ? " ※ 프리미엄 가죽 별도 문의" : ""}
 - 제작 형태: ${state.formName}${state.formPrice ? ` (+${state.formPrice.toLocaleString("ko-KR")}원)` : ""}
 - 추가 옵션: ${addonList.length ? addonList.join(", ") : "없음"}
 - 예상 합계: ${total.toLocaleString("ko-KR")}원${hasPremium ? " (프리미엄 가죽 차액 별도)" : ""}
