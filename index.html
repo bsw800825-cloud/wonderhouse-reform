@@ -420,15 +420,15 @@ const BASES = {
 };
 // 각인 위치(베이스별, 캔버스 대비 비율): 덮개형은 덮개 왼쪽 메인 표지 중앙
 const ENGRAVE_POS = {
-  open:  { x: 0.575, y: 0.770, maxW: 0.62 },
-  diary: { x: 0.505, y: 0.780, maxW: 0.62 },
-  flap:  { x: 0.365, y: 0.735, maxW: 0.44 }
+  open:  { x: 0.575, y: 0.745, maxW: 0.60 },
+  diary: { x: 0.500, y: 0.755, maxW: 0.60 },
+  flap:  { x: 0.345, y: 0.660, maxW: 0.42 }
 };
 // 펜꽂이 위치(베이스별): 오른쪽 가장자리에 세로로 달린 고리
 const PEN_POS = {
-  open:  { x: 0.945, y: 0.215, h: 0.115 },
-  diary: { x: 0.930, y: 0.560, h: 0.115 },
-  flap:  { x: 0.930, y: 0.255, h: 0.115 }
+  open:  { x: 0.945, y: 0.200, h: 0.135 },
+  diary: { x: 0.925, y: 0.545, h: 0.135 },
+  flap:  { x: 0.925, y: 0.240, h: 0.135 }
 };
 
 const K = 0.80;          // 명도 대비 계수
@@ -668,7 +668,7 @@ function drawPenLoop(key, t) {
   if (!b) return;
   const P = PEN_POS[key];
   const w = b.w, h = b.h;
-  const bw = Math.round(w * 0.055);
+  const bw = Math.round(w * 0.070);
   const x = Math.round(w * P.x) - bw / 2;
   const y = Math.round(h * P.y);
   const bh = Math.round(h * P.h);
@@ -693,7 +693,7 @@ function drawPenLoop(key, t) {
   pctx.restore();
 
   // 펜 (금속 배럴)
-  const pw = Math.max(3, bw * 0.42);
+  const pw = Math.max(4, bw * 0.52);
   const px = x + (bw - pw) / 2;
   const pg = pctx.createLinearGradient(px, 0, px + pw, 0);
   pg.addColorStop(0, "#8d6b32");
