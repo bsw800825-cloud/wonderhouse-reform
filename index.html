@@ -551,14 +551,15 @@ async function prepareBaseNow(key) {
   const nativeHF = hfC ? Math.sqrt(hfS / hfC) : 0;
   const need = Math.max(0, Math.min(1, (TARGET_HF - nativeHF) / TARGET_HF));
 
-  const g1 = standardize(noiseField(w, h, 9));
-  const g2 = standardize(noiseField(w, h, 4));
+  const sc = h / 520;
+  const g1 = standardize(noiseField(w, h, Math.max(3, Math.round(9 * sc))));
+  const g2 = standardize(noiseField(w, h, Math.max(2, Math.round(4 * sc))));
   const grain = new Float32Array(n);
   for (let i = 0; i < n; i++) grain[i] = g1[i] * 0.62 + g2[i] * 0.38;
   standardize(grain);
 
   // 저주파(대형 음영)와 고주파(결) 분리: 민무늬 가죽을 고르면 엠보 결만 잦아들게
-  const lp = boxBlur(reln, w, h, 4);
+  const lp = boxBlur(reln, w, h, Math.max(3, Math.round(4 * sc)));
   const det = new Float32Array(n);
   for (let i = 0; i < n; i++) det[i] = reln[i] - lp[i];
 
