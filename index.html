@@ -273,7 +273,6 @@
 
           <g id="flapCover" visibility="hidden">
             <rect id="flapLeather" x="148" y="20" width="60" height="244" rx="10" fill="#b07442" stroke="#000000" stroke-opacity="0.2" />
-            <circle cx="174" cy="142" r="5" fill="#d4af37" fill-opacity="0.7" />
           </g>
 
           <g id="diaryStrap" visibility="hidden">
@@ -434,15 +433,31 @@ const state = {
   addons: { pen: false }
 };
 
+const swatchCache = {};
+
 function renderSwatches(containerId, list, selected, onPick) {
   const el = document.getElementById(containerId);
-  el.innerHTML = "";
-  list.forEach(c => {
-    const btn = document.createElement("button");
-    btn.className = "swatch" + (c.name === selected.name ? " active" : "");
-    btn.innerHTML = `<div class="dot" style="background:${c.hex}"></div>${c.name}`;
-    btn.onclick = () => { onPick(c); update(); };
-    el.appendChild(btn);
+  const sig = list.map(c => `${c.name}|${c.hex}`).join("::");
+  const cache = swatchCache[containerId];
+
+  // 같은 가죽 목록이면(등급 전환이 아니면) DOM을 다시 그리지 않는다.
+  // 다시 그리면 스크롤 위치가 맨 위로 초기화되므로 active 클래스만 갱신한다.
+  if (!cache || cache.sig !== sig) {
+    el.innerHTML = "";
+    const btns = list.map(c => {
+      const btn = document.createElement("button");
+      btn.className = "swatch";
+      btn.innerHTML = `<div class="dot" style="background:${c.hex}"></div>${c.name}`;
+      btn.onclick = () => { onPick(c); update(); };
+      el.appendChild(btn);
+      return btn;
+    });
+    swatchCache[containerId] = { sig, btns };
+    el.scrollTop = 0;
+  }
+
+  swatchCache[containerId].btns.forEach((btn, i) => {
+    btn.classList.toggle("active", list[i].name === selected.name);
   });
 }
 
